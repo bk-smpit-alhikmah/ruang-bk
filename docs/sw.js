@@ -1,9 +1,9 @@
 /* Service worker: tampilan bisa dibuka cepat & tetap tampil saat sinyal lemah.
    Selalu coba jaringan dulu supaya perubahan di GitHub langsung terpakai;
    cache hanya cadangan. Permintaan ke Apps Script (data) tidak pernah di-cache. */
-var CACHE = 'ruang-bk-v2'; // ganti angka bila ingin membuang semua salinan lama
+var CACHE = 'ruang-bk-v3'; // ganti angka bila ingin membuang semua salinan lama
 var CANGKANG = ['./', 'index.html', 'assets/css/app.css', 'assets/js/config.js', 'assets/js/api.js',
-                'assets/js/app.js', 'assets/img/logo-sekolah.png', 'assets/img/logo-kampus.png', 'manifest.webmanifest'];
+                'assets/js/app.js', 'assets/js/ruang-siswa.js','assets/img/logo-sekolah.png', 'assets/img/logo-kampus.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CANGKANG.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
