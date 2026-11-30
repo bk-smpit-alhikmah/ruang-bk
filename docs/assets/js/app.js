@@ -114,6 +114,7 @@ var APP = (function () {
     PERAN = '';
     sembunyikanSandi_();
     ViewProfil.lupakan(); // profil akun sebelumnya tidak boleh terbawa ke akun berikutnya
+    lupakanRuangSiswa_(); // ruang-siswa.js
     document.getElementById('shell').className = '';
     document.getElementById('loginOverlay').style.display = 'flex';
     ViewLogin.muatDaftarGuru();
@@ -165,7 +166,8 @@ var APP = (function () {
   function sah(nama) {
     var awal = PERAN === 'siswa' ? 'siswa' : 'ringkasan';
     if (!nama || !document.getElementById('view-' + nama)) return awal;
-    var halamanSiswa = ['siswa', 's-janji', 's-curhat', 's-riwayat'];
+    var halamanSiswa = ['siswa', 's-janji', 's-curhat', 's-riwayat',
+                        's-minggu', 's-fokus', 's-pustaka', 's-cerita', 's-karier']; // 5 terakhir: ruang-siswa.js
     if (PERAN === 'siswa') return halamanSiswa.concat(['tentang', 'profil']).indexOf(nama) !== -1 ? nama : awal;
     return halamanSiswa.indexOf(nama) !== -1 ? awal : nama;
   }
@@ -193,12 +195,18 @@ var APP = (function () {
     window.scrollTo(0, 0);
 
     if (nama === 'ringkasan') { ViewRG.muatKasusSaya(); return; }
-    if (nama === 'siswa') { ViewSiswa.sapa(); SiswaMood.muat(); ViewSiswa.muat(); return; }
+    if (nama === 'siswa') { ViewSiswa.sapa(); SiswaMood.muat(); SiswaTantangan.muat(); ViewSiswa.muat(); return; }
+    if (nama === 's-minggu') { SiswaMingguku.muat(); return; }
+    if (nama === 's-fokus') { SiswaFokus.tampil(); return; }
+    if (nama === 's-pustaka') { SiswaPustaka.daftar(); return; }
+    if (nama === 's-cerita') { SiswaCerita.daftar(); return; }
+    if (nama === 's-karier') { SiswaKarier.tampil(); return; }
     if (nama === 's-janji') { document.getElementById('sj_pesan').className = 'pesan'; SiswaJanji.muat(); return; }
     if (nama === 's-curhat') { document.getElementById('sa_pesan').className = 'pesan'; return; }
     if (nama === 's-riwayat') { ViewSiswa.muat(); return; }
     if (nama === 'profil') { ViewProfil.muat(); return; }
     if (nama === 'perjalanan') { ViewPerjalanan.tampil(); return; }
+    if (nama === 'konten') { ViewKonten.muat(); return; }
     // Data layanan responsif berubah dari sisi siswa, jadi dimuat ulang tiap dibuka.
     if (nama === 'mood') { ViewMood.muat(); return; }
     if (nama === 'aduan') { ViewAduan.muat(); return; }
@@ -554,6 +562,12 @@ var ViewPerjalanan = (function () {
           res.mood.map(function (m) {
             return MOOD_INFO[m.mood] ? '<span>' + wajah_(m.mood, true) + escapeHtml_(m.tanggal) + ' &middot; ' + m.mood + '</span>' : '';
           }).join('') + '</div></div>';
+      }
+      if (res.ruang && res.ruang.length) {
+        html += '<div class="card"><h2 class="judul-kartu">Aktivitas di Ruang Siswa</h2>' + res.ruang.map(function (a) {
+          return '<div class="list-item"><div class="top"><span>' + escapeHtml_(a.fitur) + '</span></div>' +
+            subBaris_([a.tanggal]) + subBaris_([a.isi]) + '</div>';
+        }).join('') + '<p class="kecil" style="margin-top:12px;">Tantangan, topik bacaan, pilihan cerita, dan hasil Jelajah Karier yang dibuka siswa (60 terbaru).</p></div>';
       }
       html += '<div class="card"><h2 class="judul-kartu">Perjalanan BK</h2>';
       if (!res.item.length) html += '<div class="kosong">Belum ada layanan BK yang tercatat untuk siswa ini.</div>';
