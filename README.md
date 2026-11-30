@@ -32,7 +32,7 @@ Lakukan berurutan.
 
 1. **Masuk ke akun Google sekolah.** Buka spreadsheet Aplikasi BK, lalu *Extensions > Apps Script*.
 2. **Salin semua file `.gs`** dari repo ini ke editor Apps Script (nama file sama). File baru:
-   `11_Api.gs` dan `12_Profil.gs`. Simpan.
+   `11_Api.gs`, `12_Profil.gs`, dan `13_Pemantauan.gs`. Simpan.
 3. **Deploy:** *Deploy > New deployment > Select type: Web app*.
    - *Execute as:* **Me** (akun sekolah)
    - *Who has access:* **Anyone**
@@ -107,7 +107,7 @@ Tab lama punya rentang baris tetap (diatur di `00_Konfigurasi.gs`):
 
 Kalau mendekati penuh: buat salinan spreadsheet sebagai arsip tahun lalu, lalu kosongkan baris
 lama di spreadsheet utama (isi baris dihapus, struktur tab dan judul kolom jangan diubah).
-Tab baru (`MOOD_HARIAN`, `JADWAL_BK`, `PENGADUAN`, `JURNAL_HARIAN`, `PROFIL`) tidak punya batas tetap.
+Tab baru (`MOOD_HARIAN`, `JADWAL_BK`, `PENGADUAN`, `JURNAL_HARIAN`, `PROFIL`, `LOG_AKTIVITAS`) tidak punya batas tetap.
 
 ---
 
@@ -118,6 +118,13 @@ Tab baru (`MOOD_HARIAN`, `JADWAL_BK`, `PENGADUAN`, `JURNAL_HARIAN`, `PROFIL`) ti
 - Tab berisi data rahasia otomatis disembunyikan. Buka hanya lewat menu aplikasi.
 - Catatan konseling individu hanya terlihat oleh guru BK yang mencatatnya.
 - Backend hanya melayani fungsi yang terdaftar di `BK_API_BOLEH` (`11_Api.gs`).
+- Tab `LOG_AKTIVITAS` mencatat siapa masuk (guru), mencatat layanan, membuka Perjalanan Siswa atau
+  Pengaduan, mengubah jadwal/pengaduan, mengunduh PDF, dan mengganti/mereset password. Isinya hanya
+  waktu, nama, aksi, dan NIS/ID, tidak pernah isi catatan. Aksi siswa (kirim pengaduan, isi mood)
+  sengaja tidak dicatat supaya pelapor anonim tidak bisa dilacak. Siapa pun yang punya akses edit
+  spreadsheet bisa mengubah tab ini, jadi batasi akses edit.
+- **Radar Perhatian** di Ringkasan hanya penanda untuk diperiksa guru, bukan kesimpulan tentang siswa.
+  Batasnya (14 hari, 180 hari, dsb.) bisa diubah di bagian atas `13_Pemantauan.gs`.
 
 ---
 
@@ -145,6 +152,7 @@ Tab baru (`MOOD_HARIAN`, `JADWAL_BK`, `PENGADUAN`, `JURNAL_HARIAN`, `PROFIL`) ti
 | `08_Siswa.gs`, `09_LayananSiswa.gs`, `10_Jurnal.gs` | Panel siswa, mood, janji temu, pengaduan, jurnal, laporan PDF |
 | `11_Api.gs` | Pintu masuk tampilan GitHub Pages ke backend |
 | `12_Profil.gs` | Profil, foto, ganti password/PIN, reset password siswa |
+| `13_Pemantauan.gs` | Radar Perhatian, Pengingat, Perjalanan Siswa, log aktivitas |
 | `App.html`, `Form*.html`, `Login.html`, `Sidebar.html` | Tampilan lama di dalam spreadsheet (menu Sheets) |
 | `docs/` | Tampilan baru (GitHub Pages): `index.html`, `assets/css`, `assets/js`, `assets/img` |
 

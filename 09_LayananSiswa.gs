@@ -36,7 +36,10 @@ var BK_TAB = {
             fmt:   ['@', 'd', '@', '@', '@', '@', '@'] },
   // Kunci = peran + NIS (siswa) / nama guru BK. Foto = gambar JPEG kecil (data URL) supaya tidak bergantung pada Drive.
   PROFIL: { judul: ['Kunci', 'Peran', 'Nama', 'Username', 'Nama Panggilan', 'Tentang', 'Foto', 'Diperbarui'],
-            fmt:   ['@', '@', '@', '@', '@', '@', '@', 'd'] }
+            fmt:   ['@', '@', '@', '@', '@', '@', '@', 'd'] },
+  // Waktu disimpan sebagai teks supaya jam tidak hilang oleh format tanggal.
+  LOG:    { judul: ['Waktu', 'Peran', 'Nama', 'Aksi', 'Detail'],
+            fmt:   ['@', '@', '@', '@', '@'] }
 };
 
 /* ======================= PEMBANTU UMUM ======================= */
@@ -235,7 +238,7 @@ function bkMoodPerhatian_(sesi, barisMood) {
     return berat[nis].jumlah >= BK_PERHATIAN_MIN && (!guru || guru === saya);
   }).map(function (nis) {
     var b = berat[nis];
-    return { nama: String(b.nama || ''), kelas: String(b.kelas || ''), jumlah: b.jumlah,
+    return { nis: nis, nama: String(b.nama || ''), kelas: String(b.kelas || ''), jumlah: b.jumlah,
              mood: b.mood, tanggal: bkTglTampil_(b.kunci), catatan: b.catatan };
   }).sort(function (a, b) { return b.jumlah - a.jumlah; });
 }

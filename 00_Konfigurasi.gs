@@ -28,13 +28,15 @@ var CFG = {
     JADWAL: 'JADWAL_BK',
     ADUAN: 'PENGADUAN',
     JURNAL: 'JURNAL_HARIAN',
-    PROFIL: 'PROFIL' // foto, username, bio guru BK & siswa (12_Profil.gs)
+    PROFIL: 'PROFIL', // foto, username, bio guru BK & siswa (12_Profil.gs)
+    LOG: 'LOG_AKTIVITAS' // siapa melihat/mengubah data sensitif (13_Pemantauan.gs)
   },
 
   // Tab yang berisi data pribadi/sensitif -- disembunyikan di luar sesi login
   TAB_RAHASIA: ['PEMETAAN_MASALAH', 'KONSELING_INDIVIDU', 'KONSELING_KELOMPOK',
                 'KUNJUNGAN_RUMAH', 'TINDAK_LANJUT', 'ARSIP',
-                'MOOD_HARIAN', 'JADWAL_BK', 'PENGADUAN', 'JURNAL_HARIAN', 'PROFIL'],
+                'MOOD_HARIAN', 'JADWAL_BK', 'PENGADUAN', 'JURNAL_HARIAN', 'PROFIL',
+                'LOG_AKTIVITAS'],
 
   SESI_JAM: 8, // lama sesi login sebelum diminta Masuk lagi
 

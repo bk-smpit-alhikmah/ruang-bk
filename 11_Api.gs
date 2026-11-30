@@ -26,7 +26,9 @@ var BK_API_BOLEH = [
   'bkPanelSiswa', 'bkJurnalBulan', 'bkJurnalTambah', 'bkJurnalHapus', 'bkJurnalPdf',
   'bkLaporanBulan', 'bkLaporanPdf',
   // profil & password (12_Profil.gs)
-  'bkProfilSaya', 'bkProfilSimpan', 'bkGantiSandi', 'bkResetSandiSiswa'
+  'bkProfilSaya', 'bkProfilSimpan', 'bkGantiSandi', 'bkResetSandiSiswa',
+  // pemantauan (13_Pemantauan.gs)
+  'bkAgendaGuru', 'bkPerjalananSiswa'
 ];
 
 function doPost(e) {
@@ -38,6 +40,7 @@ function doPost(e) {
     // Semua fungsi di daftar menerima paling banyak 4 argumen.
     var args = Array.isArray(req.args) ? req.args.slice(0, 4) : [];
     keluar = { hasil: globalThis[nama].apply(null, args) };
+    bkLogApi_(nama, args, keluar.hasil);
   } catch (err) {
     keluar = { galat: (err && err.message) || String(err) };
   }
