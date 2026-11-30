@@ -188,6 +188,22 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, label.btn:focus
 .profil-kepala .pf-nama{margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2;}
 .profil-kepala .pf-user{margin:2px 0 0; color:var(--aksen-teks); font-weight:600;}
 .profil-kepala .baris-tombol{margin-top:14px;}
+/* Jendela atur foto profil */
+dialog.potong{width:min(420px, calc(100vw - 32px)); border:none; border-radius:var(--r-besar); padding:24px;
+  background:var(--permukaan); color:var(--teks); box-shadow:0 20px 60px rgba(0,0,0,.35);}
+dialog.potong::backdrop{background:rgba(8,16,11,.6);}
+dialog.potong[open]{animation:masuk .26s var(--ease) both;}
+dialog.potong .judul-kartu{margin-bottom:6px;}
+.potong-area{position:relative; width:100%; aspect-ratio:1; overflow:hidden; border-radius:var(--r); background:#111; margin-top:16px;
+  touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;}
+.potong-area:active{cursor:grabbing;}
+.potong-area:focus-visible{outline:2px solid var(--aksen-teks); outline-offset:2px;}
+.potong-area img{position:absolute; left:0; top:0; max-width:none; pointer-events:none;}
+/* Panduan lingkaran: bagian di luar lingkaran (yang tidak ikut tersimpan) digelapkan */
+.potong-area::after{content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  box-shadow:0 0 0 999px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.85);}
+input[type=range]{width:100%; min-height:32px; accent-color:var(--aksen); cursor:pointer;}
+.potong-aksi{justify-content:flex-end; margin-top:20px;}
 .sandi-baru{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:14px; padding:14px 16px;
   background:var(--aksen-pudar); border-radius:var(--r); box-shadow:inset 3px 0 0 var(--aksen-teks);}
 .sandi-baru b{font-size:22px; letter-spacing:.01em; overflow-wrap:anywhere;}
