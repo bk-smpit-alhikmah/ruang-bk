@@ -95,6 +95,7 @@
     </div>
     <nav class="app-nav nav-guru" aria-label="Menu utama">
       <a href="#ringkasan" data-view="ringkasan"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Ringkasan</a>
+      <a href="#perjalanan" data-view="perjalanan"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>Perjalanan Siswa</a>
       <p class="nav-grup">Catat Layanan</p>
       <a href="#ki" data-view="ki"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Konseling Individu</a>
       <a href="#kk" data-view="kk"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Konseling Kelompok</a>
@@ -139,6 +140,18 @@
           <p class="sorotan-lain"><span><b id="rg_kSelesai">0</b>selesai</span><span><b id="rg_kDirujuk">0</b>dirujuk</span></p>
           <a class="btn emas" href="#ki"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Catat Konseling</a>
         </div>
+        <div class="dua-kartu">
+          <div class="card radar" id="rg_radarKartu">
+            <div class="kepala-kartu"><h2 class="judul-kartu">Radar Perhatian</h2><span class="badge hitung" id="rg_radarJumlah"></span></div>
+            <div class="radar-hitung" id="rg_radarHitung"></div>
+            <div id="rg_radar"></div>
+            <p class="kecil">Penanda untuk diperiksa, bukan kesimpulan tentang siswa. Tetap periksa konteksnya.</p>
+          </div>
+          <div class="card pengingat" id="rg_pengingatKartu">
+            <h2 class="judul-kartu">Pengingat</h2>
+            <div id="rg_pengingat"></div>
+          </div>
+        </div>
         <div class="card" id="rg_responsif" style="display:none;">
           <h2 class="judul-kartu">Layanan Responsif</h2>
           <button type="button" class="info-baris" onclick="APP.pindah('aduan')"><span>Pengaduan baru yang belum ditangani</span><b id="rg_aduan">0</b></button>
@@ -159,6 +172,24 @@
           <div id="rg_daftarKasus"></div>
         </div>
         <p class="kecil">Daftar di atas hanya berisi kasus yang Anda tangani sendiri. Guru BK lain tidak bisa melihat data ini.</p>
+      </div></div>
+
+      <!-- ---- PERJALANAN SISWA ---- -->
+      <div class="view" id="view-perjalanan"><div class="isi">
+        <h2 class="judul-halaman">Perjalanan Siswa</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Pilih Siswa</h2>
+          <div id="pj_blokCari">
+            <input type="text" id="pj_cariSiswa" placeholder="Ketik NIS atau nama siswa..." oninput="ViewPerjalanan.cariDebounce()" autocomplete="off">
+            <div class="hasil-cari" id="pj_hasilCari" style="display:none;"></div>
+          </div>
+          <div class="siswa-terpilih" id="pj_terpilih" style="display:none;">
+            <span id="pj_label"></span>
+            <button type="button" class="link-aksi" onclick="ViewPerjalanan.ganti()">Ganti</button>
+          </div>
+        </div>
+        <div id="pj_isi"></div>
+        <p class="kecil">Catatan konseling individu dan kunjungan rumah milik guru BK lain hanya tampil sebagai tanggal dan nama guru penangan. Tindak lanjut dan mood tampil untuk siswa binaan Anda atau siswa yang pernah Anda tangani.</p>
       </div></div>
 
       <!-- ---- KONSELING INDIVIDU ---- -->
