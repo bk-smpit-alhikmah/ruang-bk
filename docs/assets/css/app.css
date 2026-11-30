@@ -90,9 +90,10 @@ input.cari{margin-bottom:10px; padding-left:38px;
 .sandi .mata{position:absolute; right:2px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:none; background:none;
   color:var(--teks-lemah); cursor:pointer; border-radius:var(--r); display:grid; place-items:center;}
 .sandi .mata:hover{color:var(--teks);}
-.mata .i-tutup{display:none;}
-.mata[aria-pressed="true"] .i-buka{display:none;}
-.mata[aria-pressed="true"] .i-tutup{display:inline;}
+/* Ikon = keadaan sekarang: mata dicoret = tersembunyi, mata terbuka = terlihat */
+.mata .i-buka{display:none;}
+.mata[aria-pressed="true"] .i-tutup{display:none;}
+.mata[aria-pressed="true"] .i-buka{display:inline;}
 /* Isian dengan awalan, mis. @username */
 .awalan{position:relative;}
 .awalan > span{position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--teks-lemah); font-weight:600; pointer-events:none;}
