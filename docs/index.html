@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruang BK Al-Hikmah</title>
+<meta name="description" content="Aplikasi Bimbingan dan Konseling SMPIT Al-Hikmah: catatan layanan BK, janji temu, mood harian, dan kotak curhat siswa.">
+<meta name="theme-color" content="#11281B">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/img/logo-sekolah.png">
+<link rel="apple-touch-icon" href="assets/img/logo-sekolah.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  // Tema dipasang sebelum halaman digambar supaya tidak berkedip.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('bkTema'); } catch (e) {}
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang';
+    document.documentElement.dataset.tema = t;
+  })();
+</script>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<a class="lewati" href="#konten" onclick="document.getElementById('konten').focus(); return false;">Langsung ke Isi</a>
+<div class="toast-wadah" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ======================= OVERLAY MASUK ======================= -->
+<div id="loginOverlay">
+  <div class="kotak">
+    <div class="header center">
+      <img src="assets/img/logo-sekolah.png" width="76" height="76" alt="Logo SMPIT Al-Hikmah">
+      <div>
+        <h1>Ruang BK SMPIT Al-Hikmah</h1>
+        <p>Catatan layanan bimbingan dan konseling, janji temu, dan kotak curhat siswa.</p>
+        <p class="janji">Catatan konseling bersifat rahasia: hanya guru BK yang menangani yang bisa membacanya.
+          Jangan bagikan PIN atau password Anda ke siapa pun.</p>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="card" style="margin-bottom:0;">
+        <h2 class="masuk-judul">Masuk</h2>
+        <div class="peran-pilih">
+          <button type="button" id="lg_peran_guru" class="aktif" onclick="ViewLogin.pilihPeran('guru')">Guru BK</button>
+          <button type="button" id="lg_peran_siswa" onclick="ViewLogin.pilihPeran('siswa')">Siswa</button>
+        </div>
+        <div id="lg_blokGuru">
+          <label for="lg_nama">Nama Guru BK</label>
+          <select id="lg_nama"><option value="">Memuat daftar...</option></select>
+        </div>
+        <div id="lg_blokSiswa" style="display:none;">
+          <label for="lg_namaSiswa">Nama Lengkap atau Username</label>
+          <input type="text" id="lg_namaSiswa" autocomplete="off" autocapitalize="off" placeholder="Ketik nama lengkap atau @username"
+                 oninput="ViewLogin.saranDebounce()" onkeydown="if(event.key==='Enter')ViewLogin.masuk();">
+          <div class="hasil-cari" id="lg_saranSiswa" style="display:none;"></div>
+        </div>
+
+        <label id="lg_labelPin" for="lg_pin">PIN</label>
+        <input type="password" id="lg_pin" maxlength="40" inputmode="numeric" autocapitalize="off" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;"
+               onkeydown="if(event.key==='Enter')ViewLogin.masuk();">
+        <div class="lupa-baris"><button type="button" class="link-aksi" id="lg_lupaBtn" aria-expanded="false" aria-controls="lg_lupa" onclick="ViewLogin.lupa()">Lupa PIN?</button></div>
+        <div class="lupa-kotak" id="lg_lupa" hidden>
+          <p id="lg_lupaGuru">PIN guru BK diatur oleh koordinator BK di tab PETUGAS pada spreadsheet. Hubungi koordinator BK untuk dibuatkan PIN baru, lalu ganti sendiri lewat menu Profil setelah masuk.</p>
+          <p id="lg_lupaSiswa" hidden>Temui guru BK di Ruang BK dan sebutkan nama lengkap serta kelasmu. Guru BK akan membuatkan password baru, lalu kamu bisa menggantinya sendiri di menu Profil.</p>
+        </div>
+
+        <button class="btn" id="lg_btnMasuk" onclick="ViewLogin.masuk()">Masuk</button>
+        <div class="pesan" id="lg_pesan"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= APLIKASI ======================= -->
+<div id="shell">
+  <header class="atas">
+    <button type="button" class="ikon-btn menu-btn" id="btnMenu" onclick="APP.menu(true)" aria-label="Buka menu" aria-expanded="false" aria-controls="samping"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+    <img src="assets/img/logo-sekolah.png" alt="" width="36" height="36">
+    <div class="atas-judul"><b>Ruang BK Al-Hikmah</b><span class="nama-saya">&nbsp;</span></div>
+    <button type="button" class="ikon-btn" onclick="TEMA.ganti()" aria-label="Ganti tema terang atau gelap" title="Ganti tema"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path class="i-bulan" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><g class="i-matahari"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
+    <button type="button" class="ikon-btn" onclick="APP.logout()" aria-label="Keluar" title="Keluar"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
+    <a href="#profil" class="avatar avatar-saya" aria-label="Profil saya" title="Profil saya"></a>
+  </header>
+
+  <div class="tirai" onclick="APP.menu(false)" aria-hidden="true"></div>
+
+  <aside class="samping" id="samping" aria-label="Menu aplikasi">
+    <div class="merek">
+      <img src="assets/img/logo-sekolah.png" alt="Logo SMPIT Al-Hikmah" width="42" height="42">
+      <div><h1>Ruang BK Al-Hikmah</h1><p class="nama-saya">&nbsp;</p></div>
+    </div>
+    <nav class="app-nav nav-guru" aria-label="Menu utama">
+      <a href="#ringkasan" data-view="ringkasan"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Ringkasan</a>
+      <p class="nav-grup">Catat Layanan</p>
+      <a href="#ki" data-view="ki"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Konseling Individu</a>
+      <a href="#kk" data-view="kk"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Konseling Kelompok</a>
+      <a href="#kl" data-view="kl"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>Layanan Klasikal</a>
+      <a href="#kr" data-view="kr"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Kunjungan Rumah</a>
+      <a href="#tl" data-view="tl"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Tindak Lanjut</a>
+      <a href="#rpl" data-view="rpl"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>Susun RPL</a>
+      <p class="nav-grup">Layanan Responsif</p>
+      <a href="#mood" data-view="mood"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg>Mood Siswa<span class="lencana" hidden></span></a>
+      <a href="#jadwal" data-view="jadwal"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>Jadwal Tatap Muka<span class="lencana" hidden></span></a>
+      <a href="#aduan" data-view="aduan"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Pengaduan<span class="lencana" hidden></span></a>
+      <p class="nav-grup">Administrasi</p>
+      <a href="#jurnal" data-view="jurnal"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Jurnal &amp; Laporan</a>
+      <a href="#tentang" data-view="tentang"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Tentang</a>
+    </nav>
+    <nav class="app-nav nav-siswa" aria-label="Menu siswa" hidden>
+      <a href="#siswa" data-view="siswa"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Beranda</a>
+      <a href="#s-janji" data-view="s-janji"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>Janji Temu</a>
+      <a href="#s-curhat" data-view="s-curhat"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Kotak Curhat</a>
+      <a href="#s-riwayat" data-view="s-riwayat"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Riwayat Layanan</a>
+      <a href="#tentang" data-view="tentang"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Tentang</a>
+    </nav>
+    <div class="samping-kaki">
+      <a href="#profil" data-view="profil" class="profil-chip"><span class="avatar avatar-saya"></span><div><b class="nama-saya">&nbsp;</b><span class="user-saya">Profil saya</span></div></a>
+      <div class="baris-aksi">
+      <button type="button" class="nav-aksi" onclick="TEMA.ganti()"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path class="i-bulan" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><g class="i-matahari"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg><span class="teks-tema"></span></button>
+      <button type="button" class="nav-aksi" onclick="APP.logout()"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Keluar</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="app-content" id="konten" tabindex="-1">
+
+      <!-- ---- RINGKASAN ---- -->
+      <div class="view aktif" id="view-ringkasan"><div class="isi">
+        <header class="sapa">
+          <p class="sapa-tgl" id="rg_tanggal"></p>
+          <h2 class="judul-halaman" id="rg_sapa">Ringkasan</h2>
+        </header>
+        <div class="sorotan" id="rg_kpiRow" style="display:none;">
+          <p class="sorotan-utama"><span class="n" id="rg_kBerjalan">0</span><span class="t">kasus Anda masih berjalan</span></p>
+          <p class="sorotan-lain"><span><b id="rg_kSelesai">0</b>selesai</span><span><b id="rg_kDirujuk">0</b>dirujuk</span></p>
+          <a class="btn emas" href="#ki"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Catat Konseling</a>
+        </div>
+        <div class="card" id="rg_responsif" style="display:none;">
+          <h2 class="judul-kartu">Layanan Responsif</h2>
+          <button type="button" class="info-baris" onclick="APP.pindah('aduan')"><span>Pengaduan baru yang belum ditangani</span><b id="rg_aduan">0</b></button>
+          <button type="button" class="info-baris" onclick="APP.pindah('jadwal')"><span>Janji temu siswa yang akan datang</span><b id="rg_janji">0</b></button>
+          <button type="button" class="info-baris" onclick="APP.pindah('mood')"><span>Siswa binaan yang perlu perhatian (mood)</span><b id="rg_perhatian">0</b></button>
+        </div>
+        <div class="card" id="rg_kasus">
+          <div class="kepala-kartu">
+            <h2 class="judul-kartu">Kasus Saya</h2>
+            <div class="chip-grup" id="rg_saring" role="group" aria-label="Saring status kasus">
+              <button type="button" data-status="" aria-pressed="true" onclick="ViewRG.pilihSaring(this)">Semua</button>
+              <button type="button" data-status="Berjalan" aria-pressed="false" onclick="ViewRG.pilihSaring(this)">Berjalan</button>
+              <button type="button" data-status="Selesai" aria-pressed="false" onclick="ViewRG.pilihSaring(this)">Selesai</button>
+              <button type="button" data-status="Dirujuk" aria-pressed="false" onclick="ViewRG.pilihSaring(this)">Dirujuk</button>
+            </div>
+          </div>
+          <input type="search" id="rg_cari" class="cari" placeholder="Cari nama, kelas, atau topik…" aria-label="Cari kasus" oninput="ViewRG.gambar()" autocomplete="off">
+          <div id="rg_daftarKasus"></div>
+        </div>
+        <p class="kecil">Daftar di atas hanya berisi kasus yang Anda tangani sendiri. Guru BK lain tidak bisa melihat data ini.</p>
+      </div></div>
+
+      <!-- ---- KONSELING INDIVIDU ---- -->
+      <div class="view" id="view-ki"><div class="isi formulir">
+        <h2 class="judul-halaman">Catat Konseling Individu</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Pilih Siswa</h2>
+          <div id="ki_blokCari">
+            <input type="text" id="ki_cariSiswa" placeholder="Ketik NIS atau nama siswa..." oninput="ViewKI.cariSiswaDebounce()">
+            <div class="hasil-cari" id="ki_hasilCari" style="display:none;"></div>
+          </div>
+          <div class="siswa-terpilih" id="ki_siswaTerpilih" style="display:none;">
+            <span id="ki_labelSiswaTerpilih"></span>
+            <button type="button" class="link-aksi" onclick="ViewKI.batalPilihSiswa()">Ganti</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Detail Sesi</h2>
+          <label for="ki_tanggal">Tanggal</label>
+          <input type="date" id="ki_tanggal">
+          <label for="ki_bidang">Bidang Layanan</label>
+          <select id="ki_bidang"><option value="">Memuat...</option></select>
+          <label for="ki_komponen">Komponen Layanan</label>
+          <select id="ki_komponen"><option value="">Memuat...</option></select>
+          <label for="ki_topik">Topik / Jenis Masalah</label>
+          <select id="ki_topik"><option value="">Memuat...</option></select>
+          <label for="ki_ringkasan">Ringkasan Sesi (Rahasia)</label>
+          <textarea id="ki_ringkasan" placeholder="Ringkasan singkat isi sesi konseling..."></textarea>
+          <label for="ki_tindakLanjut">Rencana Tindak Lanjut</label>
+          <textarea id="ki_tindakLanjut" placeholder="Langkah selanjutnya..."></textarea>
+          <label for="ki_status">Status</label>
+          <select id="ki_status">
+            <option value="Berjalan">Berjalan</option><option value="Selesai">Selesai</option><option value="Dirujuk">Dirujuk</option>
+          </select>
+          <label for="ki_tglBerikutnya">Tanggal Sesi Berikutnya (Opsional)</label>
+          <input type="date" id="ki_tglBerikutnya">
+        </div>
+        <button class="btn" id="ki_btnSimpan" onclick="ViewKI.simpan()">Simpan Catatan</button>
+        <div class="pesan" id="ki_pesan"></div>
+      </div></div>
+
+      <!-- ---- KONSELING KELOMPOK ---- -->
+      <div class="view" id="view-kk"><div class="isi formulir">
+        <h2 class="judul-halaman">Catat Konseling Kelompok</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Detail Sesi</h2>
+          <label for="kk_tanggal">Tanggal</label>
+          <input type="date" id="kk_tanggal">
+          <label for="kk_kelas">Kelas Sasaran</label>
+          <select id="kk_kelas"><option value="">Memuat...</option></select>
+          <label for="kk_topik">Topik</label>
+          <input type="text" id="kk_topik" placeholder="mis. Membangun Pertemanan Sehat">
+          <label for="kk_bidang">Bidang Layanan</label>
+          <select id="kk_bidang"><option value="">Memuat...</option></select>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Peserta (<span id="kk_jumlahPeserta">0</span> siswa)</h2>
+          <input type="text" id="kk_cariSiswa" placeholder="Ketik NIS atau nama untuk menambah peserta..." oninput="ViewKK.cariSiswaDebounce()">
+          <div class="hasil-cari" id="kk_hasilCari" style="display:none;"></div>
+          <div id="kk_daftarPeserta" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Catatan Sesi</h2>
+          <label for="kk_ringkasan">Ringkasan Sesi</label>
+          <textarea id="kk_ringkasan" placeholder="Ringkasan singkat isi sesi..."></textarea>
+          <label for="kk_tindakLanjut">Tindak Lanjut</label>
+          <textarea id="kk_tindakLanjut" placeholder="Langkah selanjutnya..."></textarea>
+        </div>
+        <button class="btn" id="kk_btnSimpan" onclick="ViewKK.simpan()">Simpan Catatan</button>
+        <div class="pesan" id="kk_pesan"></div>
+      </div></div>
+
+      <!-- ---- LAYANAN KLASIKAL ---- -->
+      <div class="view" id="view-kl"><div class="isi formulir">
+        <h2 class="judul-halaman">Catat Layanan Klasikal</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Detail Layanan</h2>
+          <label for="kl_tanggal">Tanggal</label>
+          <input type="date" id="kl_tanggal">
+          <label for="kl_kelas">Kelas</label>
+          <select id="kl_kelas"><option value="">Memuat...</option></select>
+          <label for="kl_topik">Topik</label>
+          <input type="text" id="kl_topik" placeholder="mis. Etika Bermedia Sosial">
+          <label for="kl_bidang">Bidang Layanan</label>
+          <select id="kl_bidang"><option value="">Memuat...</option></select>
+          <label for="kl_metode">Metode</label>
+          <select id="kl_metode">
+            <option value="">-- Pilih --</option><option>Ceramah</option><option>Diskusi</option><option>Games</option>
+            <option>Role Play</option><option>Sosiodrama</option><option>Curah Pendapat</option>
+          </select>
+          <label for="kl_media">Media</label>
+          <select id="kl_media">
+            <option value="">-- Pilih --</option><option>PPT/Slide</option><option>Video</option><option>Lembar Kerja</option>
+            <option>Poster</option><option>Papan Tulis</option><option>Alat Peraga</option>
+          </select>
+          <label for="kl_hadir">Jumlah Hadir</label>
+          <input type="text" id="kl_hadir" inputmode="numeric" placeholder="mis. 32">
+          <label for="kl_catatan">Catatan</label>
+          <textarea id="kl_catatan" placeholder="Catatan tambahan (opsional)..."></textarea>
+        </div>
+        <button class="btn" id="kl_btnSimpan" onclick="ViewKL.simpan()">Simpan Catatan</button>
+        <div class="pesan" id="kl_pesan"></div>
+      </div></div>
+
+      <!-- ---- KUNJUNGAN RUMAH ---- -->
+      <div class="view" id="view-kr"><div class="isi formulir">
+        <h2 class="judul-halaman">Catat Kunjungan Rumah</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Pilih Siswa</h2>
+          <div id="kr_blokCari">
+            <input type="text" id="kr_cariSiswa" placeholder="Ketik NIS atau nama siswa..." oninput="ViewKR.cariSiswaDebounce()">
+            <div class="hasil-cari" id="kr_hasilCari" style="display:none;"></div>
+          </div>
+          <div class="siswa-terpilih" id="kr_siswaTerpilih" style="display:none;">
+            <span id="kr_labelSiswaTerpilih"></span>
+            <button type="button" class="link-aksi" onclick="ViewKR.batalPilihSiswa()">Ganti</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Hasil Kunjungan</h2>
+          <label for="kr_tanggal">Tanggal</label>
+          <input type="date" id="kr_tanggal">
+          <label for="kr_tujuan">Tujuan Kunjungan</label>
+          <textarea id="kr_tujuan" placeholder="mis. Verifikasi laporan, kondisi keluarga..."></textarea>
+          <label for="kr_hasil">Hasil Kunjungan</label>
+          <textarea id="kr_hasil" placeholder="Yang ditemukan/didiskusikan saat kunjungan..."></textarea>
+          <label for="kr_tindakLanjut">Tindak Lanjut</label>
+          <textarea id="kr_tindakLanjut" placeholder="Langkah selanjutnya..."></textarea>
+        </div>
+        <button class="btn" id="kr_btnSimpan" onclick="ViewKR.simpan()">Simpan Catatan</button>
+        <div class="pesan" id="kr_pesan"></div>
+      </div></div>
+
+      <!-- ---- TINDAK LANJUT ---- -->
+      <div class="view" id="view-tl"><div class="isi formulir">
+        <h2 class="judul-halaman">Catat Tindak Lanjut</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Pilih Siswa</h2>
+          <div id="tl_blokCari">
+            <input type="text" id="tl_cariSiswa" placeholder="Ketik NIS atau nama siswa..." oninput="ViewTL.cariSiswaDebounce()">
+            <div class="hasil-cari" id="tl_hasilCari" style="display:none;"></div>
+          </div>
+          <div class="siswa-terpilih" id="tl_siswaTerpilih" style="display:none;">
+            <span id="tl_labelSiswaTerpilih"></span>
+            <button type="button" class="link-aksi" onclick="ViewTL.batalPilihSiswa()">Ganti</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Detail Tindak Lanjut</h2>
+          <label for="tl_tanggal">Tanggal</label>
+          <input type="date" id="tl_tanggal">
+          <label for="tl_sumber">Sumber Kasus</label>
+          <select id="tl_sumber">
+            <option value="">-- Pilih --</option><option>Konseling Individu</option><option>Konseling Kelompok</option>
+            <option>Layanan Klasikal</option><option>Pemetaan Masalah</option><option>Kunjungan Rumah</option>
+          </select>
+          <label for="tl_jenis">Jenis Tindak Lanjut</label>
+          <input type="text" id="tl_jenis" list="tl_opsiJenis" placeholder="mis. Rujuk ke psikolog sekolah/eksternal">
+          <datalist id="tl_opsiJenis">
+            <option value="Rujuk ke psikolog sekolah/eksternal">
+            <option value="Kolaborasi orang tua">
+            <option value="Rujuk ke pihak sekolah lain (kesiswaan/kepsek)">
+            <option value="Pemantauan lanjutan">
+            <option value="Konseling lanjutan">
+            <option value="Rujuk ke pihak eksternal (kepolisian/dinas terkait)">
+          </datalist>
+          <label for="tl_pihak">Pihak Terkait</label>
+          <input type="text" id="tl_pihak" placeholder="mis. Orang Tua, Kesiswaan">
+          <label for="tl_status">Status</label>
+          <select id="tl_status">
+            <option value="Berjalan">Berjalan</option><option value="Selesai">Selesai</option><option value="Dirujuk">Dirujuk</option>
+          </select>
+          <label for="tl_evaluasi">Catatan Evaluasi</label>
+          <textarea id="tl_evaluasi" placeholder="Perkembangan/hasil evaluasi..."></textarea>
+        </div>
+        <button class="btn" id="tl_btnSimpan" onclick="ViewTL.simpan()">Simpan Catatan</button>
+        <div class="pesan" id="tl_pesan"></div>
+      </div></div>
+
+      <!-- ---- PANEL SISWA (hanya data milik siswa yang masuk), dipecah per halaman ---- -->
+      <div class="view" id="view-siswa"><div class="isi">
+        <header class="sapa">
+          <p class="sapa-tgl" id="ss_tanggal"></p>
+          <h2 class="judul-halaman" id="ss_sapa">Beranda</h2>
+        </header>
+        <div class="card">
+          <h2 class="judul-kartu">Mood Hari Ini</h2>
+          <p class="kecil" id="sm_status">Bagaimana perasaanmu hari ini?</p>
+          <div class="mood-grid" id="sm_pilihan"></div>
+          <label for="sm_catatan">Mau Cerita Sedikit? (Opsional)</label>
+          <input type="text" id="sm_catatan" maxlength="300" placeholder="mis. Besok ulangan, agak tegang">
+          <button class="btn" id="sm_btn" onclick="SiswaMood.simpan()">Simpan Mood</button>
+          <div class="pesan" id="sm_pesan"></div>
+          <div class="mood-riwayat" id="sm_riwayat"></div>
+          <p class="kecil">Mood dan ceritamu bisa dilihat guru BK, supaya bisa membantu lebih cepat.</p>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Identitas Saya</h2>
+          <div id="ss_identitas"></div>
+        </div>
+        <p class="kecil">Halaman ini hanya menampilkan data milikmu sendiri. Catatan rahasia guru BK tidak ditampilkan.</p>
+      </div></div>
+
+      <div class="view" id="view-s-janji"><div class="isi">
+        <h2 class="judul-halaman">Janji Temu</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Janji Saya</h2>
+          <div id="sj_janji"></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Buat Janji Temu dengan Guru BK</h2>
+          <label for="sj_slot">Pilih Waktu yang Tersedia</label>
+          <select id="sj_slot"><option value="">Memuat...</option></select>
+          <label for="sj_keperluan">Keperluan (Opsional)</label>
+          <input type="text" id="sj_keperluan" maxlength="200" placeholder="mis. Ingin konsultasi soal belajar">
+          <button class="btn" id="sj_btn" onclick="SiswaJanji.pesan()">Buat Janji Temu</button>
+          <div class="pesan" id="sj_pesan"></div>
+        </div>
+      </div></div>
+
+      <div class="view" id="view-s-curhat"><div class="isi">
+        <h2 class="judul-halaman">Kotak Curhat</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Curhat / Lapor Perundungan</h2>
+          <p class="kecil">Laporanmu dikirim <b>tanpa nama</b>. Guru BK tidak tahu siapa pengirimnya, kecuali kamu mencentang pilihan di bawah.</p>
+          <label for="sa_kategori" style="margin-top:18px;">Tentang Apa?</label>
+          <select id="sa_kategori">
+            <option value="">-- Pilih --</option><option>Perundungan (bullying)</option><option>Kekerasan fisik</option>
+            <option>Pelecehan</option><option>Masalah pribadi</option><option>Masalah keluarga</option>
+            <option>Masalah belajar</option><option>Lainnya</option>
+          </select>
+          <label for="sa_isi">Ceritakan yang Terjadi</label>
+          <textarea id="sa_isi" maxlength="2000" placeholder="Tulis apa yang terjadi, siapa yang terlibat, dan apa yang kamu harapkan..."></textarea>
+          <label for="sa_kejadian">Kapan dan di Mana? (Opsional)</label>
+          <input type="text" id="sa_kejadian" maxlength="200" placeholder="mis. Senin saat istirahat, di kantin">
+          <label class="cek" style="margin-top:12px;"><input type="checkbox" id="sa_nama"><span>Sertakan nama saya, supaya guru BK bisa menghubungi saya</span></label>
+          <button class="btn" id="sa_btn" onclick="SiswaAduan.kirim()">Kirim Laporan</button>
+          <div class="pesan" id="sa_pesan"></div>
+        </div>
+        <p class="kecil">Kalau kamu atau temanmu sedang dalam bahaya, jangan menunggu: segera temui guru atau orang dewasa terdekat.</p>
+      </div></div>
+
+      <div class="view" id="view-s-riwayat"><div class="isi">
+        <h2 class="judul-halaman">Riwayat Layanan</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Konseling Individu</h2>
+          <div id="ss_konseling"></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Konseling Kelompok</h2>
+          <div id="ss_kelompok"></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Layanan Klasikal Kelas Saya</h2>
+          <div id="ss_klasikal"></div>
+        </div>
+        <p class="kecil">Catatan rahasia guru BK tidak ditampilkan.</p>
+      </div></div>
+
+      <!-- ---- SUSUN RPL ---- -->
+      <div class="view" id="view-rpl"><div class="isi formulir">
+        <h2 class="judul-halaman">Susun RPL Otomatis</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Identitas Layanan</h2>
+          <label for="rpl_kelas">Kelas Sasaran</label>
+          <select id="rpl_kelas"><option value="">Memuat...</option></select>
+          <label for="rpl_komponen">Komponen Layanan</label>
+          <select id="rpl_komponen"><option value="">Memuat...</option></select>
+          <label for="rpl_bidang">Bidang Layanan</label>
+          <select id="rpl_bidang"><option value="">Memuat...</option></select>
+          <label for="rpl_topik">Topik/Tema Layanan</label>
+          <input type="text" id="rpl_topik" placeholder="mis. Mengenal Diri dan Percaya Diri">
+          <label for="rpl_fungsi">Fungsi Layanan</label>
+          <input type="text" id="rpl_fungsi" placeholder="mis. Pemahaman dan Pengembangan">
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Rencana Layanan</h2>
+          <label for="rpl_tujuan">Tujuan/Capaian Layanan</label>
+          <textarea id="rpl_tujuan" placeholder="Siswa mampu..."></textarea>
+          <label for="rpl_metode">Metode/Teknik</label>
+          <input type="text" id="rpl_metode" placeholder="mis. Diskusi kelompok">
+          <label for="rpl_media">Media/Alat</label>
+          <input type="text" id="rpl_media" placeholder="mis. PPT/Slide, lembar kerja">
+          <label for="rpl_waktu">Waktu Pelaksanaan</label>
+          <input type="text" id="rpl_waktu" placeholder="mis. 1 x 40 menit">
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Langkah Kegiatan</h2>
+          <label for="rpl_pendahuluan">Pendahuluan</label>
+          <textarea id="rpl_pendahuluan"></textarea>
+          <label for="rpl_inti">Inti</label>
+          <textarea id="rpl_inti"></textarea>
+          <label for="rpl_penutup">Penutup</label>
+          <textarea id="rpl_penutup"></textarea>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Evaluasi</h2>
+          <label for="rpl_evalProses">Evaluasi Proses</label>
+          <textarea id="rpl_evalProses"></textarea>
+          <label for="rpl_evalHasil">Evaluasi Hasil</label>
+          <textarea id="rpl_evalHasil"></textarea>
+        </div>
+        <button class="btn" id="rpl_btnSusun" onclick="ViewRPL.susun()">Susun &amp; Buat Google Doc</button>
+        <div class="pesan" id="rpl_pesan"></div>
+        <div id="rpl_hasilDoc" style="display:none; margin-top:10px;">
+          <a id="rpl_tautanDoc" class="btn" target="_blank" >Buka Dokumen RPL</a>
+        </div>
+      </div></div>
+
+      <!-- ---- MOOD SISWA (rekap untuk guru BK) ---- -->
+      <div class="view" id="view-mood"><div class="isi">
+        <h2 class="judul-halaman">Mood Siswa</h2>
+        <div class="card saring">
+          <div class="dua-kolom">
+            <div>
+              <label for="gm_hari">Rentang</label>
+              <select id="gm_hari" onchange="ViewMood.muat()">
+                <option value="7">7 Hari Terakhir</option><option value="14" selected>14 Hari Terakhir</option><option value="30">30 Hari Terakhir</option>
+              </select>
+            </div>
+            <div>
+              <label for="gm_kelas">Kelas</label>
+              <select id="gm_kelas" onchange="ViewMood.muat()"><option value="">Semua kelas</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi biru"><span class="n" id="gm_kPengisi">0</span><span class="l">Siswa mengisi</span></div>
+          <div class="kpi hijau"><span class="n" id="gm_kPositif">-</span><span class="l">Senang / Tenang</span></div>
+          <div class="kpi merah"><span class="n" id="gm_kPerhatian">0</span><span class="l">Perlu perhatian</span></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Sebaran Mood</h2>
+          <div id="gm_sebaran"><div class="kosong"><span class="spinner gelap"></span>Memuat data...</div></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Tren Harian</h2>
+          <div class="legenda" id="gm_legenda"></div>
+          <div id="gm_tren"></div>
+          <p class="kecil" style="margin-top:8px;">Tiap batang menunjukkan perbandingan mood pada hari itu; angka di kanan adalah jumlah siswa yang mengisi.</p>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Perlu Perhatian</h2>
+          <div id="gm_perhatian"></div>
+          <p class="kecil" style="margin-top:8px;">Siswa binaan Anda yang 3 kali atau lebih mengisi Lelah, Cemas, Sedih, atau Marah dalam 7 hari terakhir. Daftar ini tidak terpengaruh saringan di atas.</p>
+        </div>
+      </div></div>
+
+      <!-- ---- JADWAL TATAP MUKA ---- -->
+      <div class="view" id="view-jadwal"><div class="isi">
+        <h2 class="judul-halaman">Jadwal Tatap Muka</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Buka Waktu untuk Siswa</h2>
+          <label for="jd_tanggal">Tanggal</label>
+          <input type="date" id="jd_tanggal">
+          <div class="dua-kolom">
+            <div><label for="jd_mulai">Jam Mulai</label><input type="time" id="jd_mulai"></div>
+            <div><label for="jd_selesai">Jam Selesai</label><input type="time" id="jd_selesai"></div>
+          </div>
+          <label for="jd_tempat">Tempat</label>
+          <input type="text" id="jd_tempat" maxlength="80" value="Ruang BK">
+          <button class="btn" id="jd_btn" onclick="ViewJadwal.tambah()">Buka Waktu Ini</button>
+          <div class="pesan" id="jd_pesan"></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Jadwal Saya</h2>
+          <div id="jd_daftar"></div>
+          <div class="pesan" id="jd_pesanDaftar"></div>
+        </div>
+        <p class="kecil">Siswa melihat waktu yang berstatus Tersedia di Panel Siswa dan bisa langsung membuat janji temu.</p>
+      </div></div>
+
+      <!-- ---- PENGADUAN ---- -->
+      <div class="view" id="view-aduan"><div class="isi">
+        <h2 class="judul-halaman">Pengaduan Siswa</h2>
+        <div class="card">
+          <h2 class="judul-kartu">Laporan Masuk</h2>
+          <div id="ad_daftar"></div>
+          <div class="pesan" id="ad_pesan"></div>
+        </div>
+        <p class="kecil">Laporan bertanda Anonim tidak menyimpan nama maupun NIS pengirim. Semua guru BK dapat melihat halaman ini.</p>
+      </div></div>
+
+      <!-- ---- JURNAL HARIAN & LAPORAN BULANAN ---- -->
+      <div class="view" id="view-jurnal"><div class="isi">
+        <h2 class="judul-halaman">Jurnal Harian &amp; Laporan Bulanan</h2>
+        <div class="card saring">
+          <label for="jr_bulan">Bulan</label>
+          <select id="jr_bulan" onchange="ViewJurnal.gantiBulan()"></select>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Tambah Catatan Jurnal</h2>
+          <div class="dua-kolom">
+            <div><label for="jr_tanggal">Tanggal</label><input type="date" id="jr_tanggal"></div>
+            <div><label for="jr_jam">Jam (Opsional)</label><input type="time" id="jr_jam"></div>
+          </div>
+          <label for="jr_kegiatan">Kegiatan</label>
+          <input type="text" id="jr_kegiatan" maxlength="300" placeholder="mis. Rapat koordinasi dengan wali kelas">
+          <label for="jr_sasaran">Sasaran (Opsional)</label>
+          <input type="text" id="jr_sasaran" maxlength="200" placeholder="mis. Wali kelas 8">
+          <label for="jr_hasil">Hasil / Keterangan (Opsional)</label>
+          <textarea id="jr_hasil" maxlength="1000"></textarea>
+          <button class="btn" id="jr_btn" onclick="ViewJurnal.tambah()">Simpan ke Jurnal</button>
+          <div class="pesan" id="jr_pesan"></div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Jurnal Harian <span id="jr_judulBulan"></span></h2>
+          <label class="cek"><input type="checkbox" id="jr_samarkan" checked onchange="ViewJurnal.muat()"><span>Samarkan nama siswa menjadi inisial</span></label>
+          <div id="jr_daftar" style="margin-top:8px;"></div>
+          <button class="btn sekunder" id="jr_btnPdf" onclick="ViewJurnal.pdfJurnal()">Unduh Jurnal (PDF)</button>
+          <div class="pesan" id="jr_pesanPdf"></div>
+          <p class="kecil" style="margin-top:8px;">Layanan yang Anda catat di menu lain (konseling, klasikal, kunjungan rumah, tatap muka) otomatis masuk jurnal. Ringkasan sesi yang rahasia tidak ikut.</p>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Laporan Bulanan</h2>
+          <label for="lp_cakupan">Cakupan</label>
+          <select id="lp_cakupan" onchange="ViewJurnal.laporan()">
+            <option value="saya">Layanan Saya Saja</option><option value="semua">Semua Guru BK</option>
+          </select>
+          <div id="lp_isi" style="margin-top:8px;"></div>
+          <button class="btn sekunder" id="lp_btnPdf" onclick="ViewJurnal.pdfLaporan()">Unduh Laporan (PDF)</button>
+          <div class="pesan" id="lp_pesan"></div>
+        </div>
+      </div></div>
+
+      <!-- ---- TENTANG APLIKASI ---- -->
+      <!-- ---- PROFIL (guru BK & siswa) ---- -->
+      <div class="view" id="view-profil"><div class="isi">
+        <h2 class="judul-halaman">Profil Saya</h2>
+        <div class="card profil-kepala">
+          <span class="avatar besar avatar-saya" id="pf_avatar"></span>
+          <div>
+            <p class="pf-nama nama-asli"></p>
+            <p class="pf-user" id="pf_userTampil" hidden></p>
+            <p class="kecil" id="pf_info"></p>
+            <div class="baris-tombol">
+              <label class="btn sekunder kecil" style="margin:0;">Ganti Foto<input type="file" id="pf_file" accept="image/*" hidden onchange="ViewProfil.pilihFoto(this)"></label>
+              <button type="button" class="link-aksi" id="pf_hapusFoto" onclick="ViewProfil.hapusFoto()" hidden>Hapus Foto</button>
+            </div>
+          </div>
+        </div>
+        <div class="pesan" id="pf_pesanFoto"></div>
+
+        <div class="card">
+          <h2 class="judul-kartu">Data Profil</h2>
+          <label for="pf_username">Username</label>
+          <div class="awalan"><span aria-hidden="true">@</span><input type="text" id="pf_username" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="mis. andi.pratama"></div>
+          <p class="bantuan">3-20 karakter: huruf kecil, angka, titik, atau garis bawah. Tidak boleh sama dengan akun lain.<span class="khusus-siswa"> Bisa dipakai untuk masuk, menggantikan nama lengkap.</span></p>
+          <label for="pf_panggilan">Nama Panggilan</label>
+          <input type="text" id="pf_panggilan" maxlength="40" placeholder="mis. Andi">
+          <label for="pf_tentang">Tentang Saya</label>
+          <textarea id="pf_tentang" maxlength="200" placeholder="Hobi, cita-cita, atau hal yang ingin kamu ceritakan (maks. 200 karakter)"></textarea>
+          <button class="btn" id="pf_btn" onclick="ViewProfil.simpan()">Simpan Profil</button>
+          <div class="pesan" id="pf_pesan"></div>
+          <p class="kecil" style="margin-top:12px;">Nama lengkap, NIS, dan kelas adalah data resmi sekolah. Bila ada yang salah, sampaikan ke guru BK.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="judul-kartu" id="pf_judulSandi">Ganti Password</h2>
+          <label for="pf_lama" class="lbl-sandi">Password Lama</label>
+          <input type="password" id="pf_lama" maxlength="40" autocomplete="current-password">
+          <label for="pf_baru" class="lbl-sandi">Password Baru</label>
+          <input type="password" id="pf_baru" maxlength="40" autocomplete="new-password">
+          <p class="bantuan" id="pf_aturanSandi"></p>
+          <label for="pf_ulang" class="lbl-sandi">Ulangi Password Baru</label>
+          <input type="password" id="pf_ulang" maxlength="40" autocomplete="new-password" onkeydown="if(event.key==='Enter')ViewProfil.gantiSandi();">
+          <button class="btn" id="pf_btnSandi" onclick="ViewProfil.gantiSandi()">Ganti Password</button>
+          <div class="pesan" id="pf_pesanSandi"></div>
+        </div>
+
+        <div class="card khusus-guru">
+          <h2 class="judul-kartu">Reset Password Siswa</h2>
+          <p class="kecil" style="margin-bottom:14px;">Untuk siswa yang lupa password. Pastikan siswanya hadir langsung, lalu sampaikan password baru secara pribadi.</p>
+          <div id="rs_blokCari">
+            <input type="search" class="cari" id="rs_cariSiswa" placeholder="Ketik NIS atau nama siswa…" aria-label="Cari siswa" oninput="ViewProfil.cariDebounce()" autocomplete="off">
+            <div class="hasil-cari" id="rs_hasilCari" style="display:none;"></div>
+          </div>
+          <div class="siswa-terpilih" id="rs_siswaTerpilih" style="display:none;">
+            <span id="rs_label"></span>
+            <button type="button" class="link-aksi" onclick="ViewProfil.batalSiswa()">Ganti</button>
+          </div>
+          <button class="btn sekunder" id="rs_btn" onclick="ViewProfil.reset()">Buat Password Baru</button>
+          <div class="pesan" id="rs_pesan"></div>
+          <div class="sandi-baru" id="rs_hasil" hidden>
+            <div><span class="kecil" id="rs_untuk"></span><br><b id="rs_sandi"></b></div>
+            <button type="button" class="btn sekunder kecil" onclick="ViewProfil.salin()">Salin</button>
+          </div>
+        </div>
+      </div></div>
+
+      <div class="view" id="view-tentang"><div class="isi">
+        <h2 class="judul-halaman">Tentang Aplikasi</h2>
+        <div class="card tentang-kepala">
+          <img src="assets/img/logo-kampus.png" loading="lazy" alt="Logo Universitas Islam Bunga Bangsa Cirebon" width="132" height="132">
+          <div>
+            <p class="tentang-label">Dibuat oleh mahasiswa BKPI</p>
+            <h2 class="judul-kartu">Universitas Islam Bunga Bangsa Cirebon</h2>
+            <p class="kecil">Fakultas Tarbiyah &middot; Program Studi Bimbingan Konseling Pendidikan Islam (BKPI)</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Latar Belakang</h2>
+          <p class="tentang-teks">Aplikasi BK SMPIT Al-Hikmah disusun oleh mahasiswa Program Studi Bimbingan Konseling Pendidikan Islam,
+            Fakultas Tarbiyah, Universitas Islam Bunga Bangsa Cirebon, sebagai bagian dari <b>program Magang tahun 2026</b> di SMPIT Al-Hikmah.</p>
+          <p class="tentang-teks">Aplikasi ini membantu guru BK mencatat layanan konseling individu, kelompok, klasikal, dan kunjungan rumah,
+            menyusun RPL, memantau mood siswa, serta menerima pengaduan, sambil tetap menjaga kerahasiaan data konseling.
+            Siswa juga dapat membuat janji temu dan menyampaikan curhat atau laporan perundungan secara aman.</p>
+        </div>
+        <div class="card">
+          <h2 class="judul-kartu">Tim Pengembang</h2>
+          <h3 class="sub-judul" style="margin-top:0;">Dosen Pembina</h3>
+          <ul class="tentang-daftar"><li>Hara Permana, M.Pd.</li></ul>
+          <h3 class="sub-judul">Mahasiswa</h3>
+          <ul class="tentang-daftar">
+            <li>Muhammad Fatchurrohman</li>
+            <li>Muhammad Deriansyah</li>
+            <li>Noor Maulidia Efendi</li>
+          </ul>
+        </div>
+        <p class="kecil">&copy; 2026 Mahasiswa BKPI Universitas Islam Bunga Bangsa Cirebon untuk SMPIT Al-Hikmah.</p>
+      </div></div>
+
+  </main>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Ruang BK SMPIT Al-Hikmah",
+  "short_name": "Ruang BK",
+  "description": "Layanan Bimbingan dan Konseling SMPIT Al-Hikmah",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F1EC",
+  "theme_color": "#11281B",
+  "icons": [
+    { "src": "assets/img/logo-sekolah.png", "sizes": "160x160", "type": "image/png", "purpose": "any" }
+  ]
+}
