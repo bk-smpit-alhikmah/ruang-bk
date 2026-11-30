@@ -1465,26 +1465,119 @@ var ViewProfil = (function () {
       } });
   }
 
-  /** Potong jadi persegi di tengah, kecilkan ke 256 px, simpan sebagai JPEG. */
-  function kecilkan(file) {
-    return new Promise(function (ok, gagal) {
-      var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        var s = Math.min(img.naturalWidth, img.naturalHeight);
-        var c = document.createElement('canvas');
-        c.width = c.height = UKURAN_FOTO;
-        var g = c.getContext('2d');
-        g.fillStyle = '#fff'; g.fillRect(0, 0, UKURAN_FOTO, UKURAN_FOTO);
-        g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, UKURAN_FOTO, UKURAN_FOTO);
-        var q = 0.85, hasil;
-        do { hasil = c.toDataURL('image/jpeg', q); q -= 0.1; } while (hasil.length > MAKS_FOTO && q > 0.3);
-        if (hasil.length > MAKS_FOTO) gagal(new Error('Foto terlalu rumit untuk dikecilkan. Coba foto lain.'));
-        else ok(hasil);
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('File ini tidak bisa dibaca sebagai gambar. Pilih JPG atau PNG.')); };
-      img.src = url;
+  /* ---- Atur foto: geser & perbesar di dalam lingkaran sebelum disimpan ---- */
+  // potong: { img, url, s (sisi area px), dasar (skala "menutupi"), z (zoom 1-4), x, y (posisi foto), titik (jari/mouse aktif) }
+  var potong = null, kendaliTerpasang = false;
+
+  function pasangPotong() {
+    var p = potong, uk = p.dasar * p.z;
+    var lebar = p.img.naturalWidth * uk, tinggi = p.img.naturalHeight * uk;
+    // Foto selalu menutupi seluruh area, jadi tidak ada celah kosong di dalam lingkaran.
+    p.x = Math.min(0, Math.max(p.s - lebar, p.x));
+    p.y = Math.min(0, Math.max(p.s - tinggi, p.y));
+    var g = el('pf_gambar');
+    g.style.width = lebar + 'px'; g.style.height = tinggi + 'px';
+    g.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+    el('pf_zoom').value = p.z;
+  }
+  /** Perbesar ke z; titik (cx, cy) di area -- tengah bila kosong -- tetap di tempat. */
+  function zoomKe(z, cx, cy) {
+    var p = potong;
+    if (!p) return;
+    z = Math.min(4, Math.max(1, z));
+    if (cx == null) { cx = p.s / 2; cy = p.s / 2; }
+    var k = z / p.z;
+    p.x = cx - (cx - p.x) * k; p.y = cy - (cy - p.y) * k; p.z = z;
+    pasangPotong();
+  }
+  function geser(dx, dy) { potong.x += dx; potong.y += dy; pasangPotong(); }
+
+  function pasangKendali() {
+    kendaliTerpasang = true;
+    var area = el('pf_area');
+    function pos(e) { var r = area.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    area.addEventListener('pointerdown', function (e) {
+      if (!potong) return;
+      try { area.setPointerCapture(e.pointerId); } catch (err) { /* tetap jalan tanpa capture */ }
+      potong.titik[e.pointerId] = pos(e);
     });
+    area.addEventListener('pointermove', function (e) {
+      var p = potong;
+      if (!p || !p.titik[e.pointerId]) return;
+      var baru = pos(e), lama = p.titik[e.pointerId], ids = Object.keys(p.titik);
+      if (ids.length === 2) { // cubit dua jari = perbesar/perkecil
+        var lain = p.titik[ids[0] === String(e.pointerId) ? ids[1] : ids[0]];
+        var dLama = Math.hypot(lama.x - lain.x, lama.y - lain.y), dBaru = Math.hypot(baru.x - lain.x, baru.y - lain.y);
+        if (dLama > 0) zoomKe(p.z * dBaru / dLama, (baru.x + lain.x) / 2, (baru.y + lain.y) / 2);
+      } else {
+        geser(baru.x - lama.x, baru.y - lama.y);
+      }
+      p.titik[e.pointerId] = baru;
+    });
+    function lepas(e) { if (potong) delete potong.titik[e.pointerId]; }
+    area.addEventListener('pointerup', lepas);
+    area.addEventListener('pointercancel', lepas);
+    area.addEventListener('wheel', function (e) {
+      if (!potong) return;
+      e.preventDefault();
+      var t = pos(e);
+      zoomKe(potong.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), t.x, t.y);
+    }, { passive: false });
+    area.addEventListener('keydown', function (e) {
+      if (!potong) return;
+      var arah = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+      if (arah) { e.preventDefault(); geser(arah[0], arah[1]); }
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomKe(potong.z * 1.1); }
+      else if (e.key === '-') { e.preventDefault(); zoomKe(potong.z / 1.1); }
+    });
+    el('pf_zoom').addEventListener('input', function () { zoomKe(Number(this.value)); });
+    // Tombol Esc / tutup jendela = batal.
+    el('pf_potong').addEventListener('close', function () { if (potong) tutupPotong(); });
+  }
+
+  function bukaPotong(file) {
+    if (!kendaliTerpasang) pasangKendali();
+    var url = URL.createObjectURL(file), img = el('pf_gambar');
+    img.onload = function () {
+      el('pf_potong').showModal(); // dibuka dulu supaya ukuran area bisa diukur
+      var s = el('pf_area').clientWidth, dasar = s / Math.min(img.naturalWidth, img.naturalHeight);
+      potong = { img: img, url: url, s: s, dasar: dasar, z: 1, titik: {},
+                 x: (s - img.naturalWidth * dasar) / 2, y: (s - img.naturalHeight * dasar) / 2 };
+      pasangPotong();
+      el('pf_area').focus();
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      tampilkanPesan('pf_pesanFoto', 'File ini tidak bisa dibaca sebagai gambar. Pilih JPG atau PNG.', 'error');
+    };
+    img.src = url;
+  }
+
+  function tutupPotong() {
+    var p = potong;
+    potong = null;
+    if (p) URL.revokeObjectURL(p.url);
+    var d = el('pf_potong');
+    if (d.open) d.close();
+    el('pf_gambar').removeAttribute('src');
+  }
+  function batalPotong() { tutupPotong(); }
+
+  /** Ambil bagian di dalam area, kecilkan ke 256 px, simpan sebagai JPEG. */
+  function simpanPotong() {
+    var p = potong;
+    if (!p) return;
+    var uk = p.dasar * p.z, sisi = p.s / uk;
+    var c = document.createElement('canvas');
+    c.width = c.height = UKURAN_FOTO;
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, UKURAN_FOTO, UKURAN_FOTO);
+    g.drawImage(p.img, -p.x / uk, -p.y / uk, sisi, sisi, 0, 0, UKURAN_FOTO, UKURAN_FOTO);
+    var q = 0.85, hasil;
+    do { hasil = c.toDataURL('image/jpeg', q); q -= 0.1; } while (hasil.length > MAKS_FOTO && q > 0.3);
+    tutupPotong();
+    if (hasil.length > MAKS_FOTO) { tampilkanPesan('pf_pesanFoto', 'Foto terlalu rumit untuk dikecilkan. Coba foto lain.', 'error'); return; }
+    simpanFoto(hasil, 'Foto profil diperbarui.');
   }
 
   function simpanFoto(foto, pesanOk) {
@@ -1508,8 +1601,8 @@ var ViewProfil = (function () {
     input.value = '';
     if (!f) return;
     if (!/^image\//.test(f.type)) { tampilkanPesan('pf_pesanFoto', 'Pilih file gambar (JPG atau PNG).', 'error'); return; }
-    kecilkan(f).then(function (foto) { simpanFoto(foto, 'Foto profil diperbarui.'); },
-      function (e) { tampilkanPesan('pf_pesanFoto', e.message, 'error'); });
+    el('pf_pesanFoto').className = 'pesan';
+    bukaPotong(f);
   }
   function hapusFoto() { simpanFoto('', 'Foto profil dihapus.'); }
 
@@ -1597,7 +1690,8 @@ var ViewProfil = (function () {
     el('rs_cariSiswa').value = '';
   }
 
-  return { muat: muat, muatAvatar: muatAvatar, lupakan: lupakan, simpan: simpan, pilihFoto: pilihFoto, hapusFoto: hapusFoto,
+  return { muat: muat, muatAvatar: muatAvatar, lupakan: lupakan, simpan: simpan,
+           batalPotong: batalPotong, simpanPotong: simpanPotong, pilihFoto: pilihFoto, hapusFoto: hapusFoto,
            gantiSandi: gantiSandi, cariDebounce: cariDebounce, pilihSiswa: pilihSiswa, batalSiswa: batalSiswa,
            reset: reset, salin: salin };
 })();
