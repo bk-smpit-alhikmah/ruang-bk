@@ -179,6 +179,7 @@ var APP = (function () {
 
   function tampil(nama) {
     menu(false);
+    document.getElementById('konten').dataset.view = nama; // warna aksen per halaman (CSS)
     document.querySelectorAll('.samping a[data-view]').forEach(function (b) {
       var ini = b.dataset.view === nama;
       b.classList.toggle('aktif', ini);
@@ -197,6 +198,7 @@ var APP = (function () {
     if (nama === 's-curhat') { document.getElementById('sa_pesan').className = 'pesan'; return; }
     if (nama === 's-riwayat') { ViewSiswa.muat(); return; }
     if (nama === 'profil') { ViewProfil.muat(); return; }
+    if (nama === 'perjalanan') { ViewPerjalanan.tampil(); return; }
     // Data layanan responsif berubah dari sisi siswa, jadi dimuat ulang tiap dibuka.
     if (nama === 'mood') { ViewMood.muat(); return; }
     if (nama === 'aduan') { ViewAduan.muat(); return; }
@@ -407,6 +409,7 @@ var ViewRG = (function () {
   function muatKasusSaya() {
     sapa();
     muatResponsif();
+    ViewAgenda.muat();
     if (!daftar.length) isiHtml_('rg_daftarKasus', kerangka_(4));
     google.script.run
       .withSuccessHandler(function (res) {
@@ -426,6 +429,149 @@ var ViewRG = (function () {
       .bkKasusSaya(TOKEN);
   }
   return { muatAwal: muatAwal, muatKasusSaya: muatKasusSaya, gambar: gambar, pilihSaring: pilihSaring };
+})();
+
+/* =============== RINGKASAN: RADAR PERHATIAN & PENGINGAT =============== */
+var ViewAgenda = (function () {
+  var LABEL = { mood: 'Mood berat berulang', terlambat: 'Sesi lanjutan terlewat', diam: 'Kasus lama tanpa catatan',
+                ulang: 'Masalah muncul lagi' };
+  var radar = [], pengingat = [], buka = {};
+
+  function titik_(jenis) { return '<i class="titik ' + jenis + '" aria-hidden="true"></i>'; }
+
+  function gambarRadar() {
+    if (!radar.length) { kosong_('rg_radar', 'Tidak ada siswa yang perlu ditinjau saat ini.'); return; }
+    isiHtml_('rg_radar', radar.map(function (r, i) {
+      var terbuka = !!buka[r.nis];
+      return '<div class="radar-item">' +
+        '<button type="button" class="radar-kepala" aria-expanded="' + terbuka + '" onclick="ViewAgenda.alih(' + i + ')">' +
+        '<span class="radar-nama"><b>' + escapeHtml_(r.nama) + '</b>' + (r.kelas ? '<span>' + escapeHtml_(r.kelas) + '</span>' : '') + '</span>' +
+        '<span class="radar-tanda">' + r.alasan.map(function (a) { return titik_(a.jenis); }).join('') +
+        '<span class="lencana-n">' + r.alasan.length + '</span></span></button>' +
+        (terbuka ? '<ul class="radar-alasan">' + r.alasan.map(function (a) {
+          return '<li>' + titik_(a.jenis) + '<span>' + escapeHtml_(a.teks) + '</span></li>';
+        }).join('') + '</ul><button type="button" class="link-aksi" onclick="ViewPerjalanan.buka(' + i + ', \'radar\')">' +
+          'Lihat Perjalanan Siswa</button>' : '') +
+        '</div>';
+    }).join(''));
+  }
+
+  function muat() {
+    if (!radar.length) memuat_('rg_radar');
+    panggil_('bkAgendaGuru', [TOKEN], function (res) {
+      if (!res || !res.ok) { kosong_('rg_radar', (res && res.pesan) || 'Gagal memuat.'); kosong_('rg_pengingat', ''); return; }
+      radar = res.radar;
+      pengingat = res.pengingat;
+      document.getElementById('rg_radarJumlah').textContent = radar.length ? radar.length + ' siswa' : '';
+      isiHtml_('rg_radarHitung', Object.keys(LABEL).filter(function (k) { return res.hitung[k]; }).map(function (k) {
+        return '<span>' + titik_(k) + LABEL[k] + ' <b>' + res.hitung[k] + '</b></span>';
+      }).join(''));
+      gambarRadar();
+      if (!pengingat.length) { kosong_('rg_pengingat', 'Tidak ada agenda untuk hari ini dan besok.'); return; }
+      isiHtml_('rg_pengingat', pengingat.map(function (p, i) {
+        var kelas = 'ingat-item' + (p.jenis === 'Belum ditandai' || p.jenis === 'Pengaduan' ? ' perlu' : '');
+        var isi = '<span class="ingat-waktu"><b>' + escapeHtml_(p.kapan) + '</b>' + escapeHtml_(p.jam) + '</span>' +
+          '<span class="ingat-isi"><b>' + escapeHtml_(p.jenis) + '</b>' + escapeHtml_(p.teks) + '</span>';
+        var aksi = p.jenis === 'Pengaduan' ? 'APP.pindah(\'aduan\')' : p.jenis === 'Belum ditandai' ? 'APP.pindah(\'jadwal\')' :
+          p.nis ? 'ViewPerjalanan.buka(' + i + ', \'ingat\')' : '';
+        return aksi ? '<button type="button" class="' + kelas + '" onclick="' + aksi + '">' + isi + '</button>'
+                    : '<div class="' + kelas + '">' + isi + '</div>';
+      }).join(''));
+    }, function (m) { kosong_('rg_radar', 'Gagal memuat: ' + m); });
+  }
+
+  function alih(i) {
+    var r = radar[i];
+    if (!r) return;
+    buka[r.nis] = !buka[r.nis];
+    gambarRadar();
+  }
+  /** NIS dari daftar yang sedang tampil -- NIS tidak pernah ditulis ke atribut HTML. */
+  function nis(i, asal) { var d = asal === 'ingat' ? pengingat : radar; return d[i] ? d[i].nis : ''; }
+  return { muat: muat, alih: alih, nis: nis };
+})();
+
+/* =============== TAMPILAN: PERJALANAN SISWA =============== */
+var ViewPerjalanan = (function () {
+  var hasilCari = [], nisAktif = '', timer = null;
+  var WARNA = { 'Konseling Individu': 'ki', 'Konseling Kelompok': 'kk', 'Layanan Klasikal': 'kl', 'Kunjungan Rumah': 'kr',
+                'Tindak Lanjut': 'tl', 'Janji Temu': 'jt', 'Sesi Berikutnya': 'sb' };
+
+  function cariDebounce() { clearTimeout(timer); timer = setTimeout(cari, 300); }
+  function cari() {
+    var input = document.getElementById('pj_cariSiswa'), kotak = document.getElementById('pj_hasilCari');
+    var q = input.value.trim();
+    if (!q) { kotak.style.display = 'none'; return; }
+    panggil_('bkCariSiswa', [q, TOKEN], function (daftar) {
+      if (input.value.trim() !== q) return;
+      hasilCari = daftar || [];
+      kotak.innerHTML = hasilCari.length ? hasilCari.map(function (s, i) {
+        return '<button type="button" class="opsi" onclick="ViewPerjalanan.pilih(' + i + ')"><b>' + escapeHtml_(s.nama) +
+          '</b> -- ' + escapeHtml_(s.kelas) + ' (NIS ' + escapeHtml_(s.nis) + ')</button>';
+      }).join('') : '<div class="opsi">Tidak ditemukan.</div>';
+      kotak.style.display = 'block';
+    }, function () { /* abaikan */ });
+  }
+  function pilih(i) { var s = hasilCari[i]; if (s) { nisAktif = s.nis; muat(); } }
+
+  /** Dari Radar/Pengingat: buka halaman ini langsung untuk satu siswa. */
+  function buka(i, asal) {
+    nisAktif = ViewAgenda.nis(i, asal);
+    if (!nisAktif) return;
+    if (location.hash.slice(1) === 'perjalanan') muat(); else APP.pindah('perjalanan');
+  }
+  function tampil() { if (nisAktif) muat(); else ganti(); }
+
+  function ganti() {
+    nisAktif = '';
+    document.getElementById('pj_blokCari').style.display = 'block';
+    document.getElementById('pj_terpilih').style.display = 'none';
+    document.getElementById('pj_hasilCari').style.display = 'none';
+    document.getElementById('pj_cariSiswa').value = '';
+    isiHtml_('pj_isi', '');
+  }
+
+  function kartuGagal_(teks) { isiHtml_('pj_isi', '<div class="card"><div class="kosong">' + escapeHtml_(teks) + '</div></div>'); }
+
+  function muat() {
+    document.getElementById('pj_blokCari').style.display = 'none';
+    document.getElementById('pj_hasilCari').style.display = 'none';
+    document.getElementById('pj_terpilih').style.display = 'flex';
+    document.getElementById('pj_label').textContent = 'Memuat...';
+    isiHtml_('pj_isi', '<div class="card">' + kerangka_(4) + '</div>');
+    var nis = nisAktif;
+    panggil_('bkPerjalananSiswa', [nis, TOKEN], function (res) {
+      if (nis !== nisAktif) return; // guru sudah memilih siswa lain
+      if (!res || !res.ok) { document.getElementById('pj_label').textContent = ''; kartuGagal_((res && res.pesan) || 'Gagal memuat.'); return; }
+      var s = res.siswa;
+      document.getElementById('pj_label').textContent = s.nama + ' -- ' + s.kelas + ' (NIS ' + s.nis + ')';
+      var html = '<div class="kpi-row">' +
+        '<div class="kpi biru"><span class="n">' + res.total + '</span><span class="l">Catatan layanan</span></div>' +
+        '<div class="kpi hijau"><span class="n">' + escapeHtml_(s.kelas || '-') + '</span><span class="l">Kelas</span></div>' +
+        '<div class="kpi emas"><span class="n kecil-n">' + escapeHtml_(s.guruBK || 'Belum ada') + '</span><span class="l">Guru BK</span></div></div>';
+      if (res.mood.length) {
+        html += '<div class="card"><h2 class="judul-kartu">Mood 30 Hari Terakhir</h2><div class="mood-riwayat">' +
+          res.mood.map(function (m) {
+            return MOOD_INFO[m.mood] ? '<span>' + wajah_(m.mood, true) + escapeHtml_(m.tanggal) + ' &middot; ' + m.mood + '</span>' : '';
+          }).join('') + '</div></div>';
+      }
+      html += '<div class="card"><h2 class="judul-kartu">Perjalanan BK</h2>';
+      if (!res.item.length) html += '<div class="kosong">Belum ada layanan BK yang tercatat untuk siswa ini.</div>';
+      else {
+        html += '<ol class="garis-waktu">' + res.item.map(function (it) {
+          return '<li class="gw-' + (WARNA[it.jenis] || 'lain') + (it.rahasia ? ' tertutup' : '') + '">' +
+            '<div class="top"><span><span class="gw-tgl">' + escapeHtml_(it.tanggal) + '</span><span class="gw-jenis">' +
+            escapeHtml_(it.jenis) + '</span></span>' + badgeStatus_(it.status) + '</div>' +
+            (it.judul ? '<div class="gw-judul">' + escapeHtml_(it.judul) + '</div>' : '') +
+            it.rinci.map(function (x) { return '<div class="sub">' + escapeHtml_(x) + '</div>'; }).join('') +
+            (it.guru && !it.rahasia ? '<div class="sub redup">' + escapeHtml_(it.guru) + '</div>' : '') + '</li>';
+        }).join('') + '</ol>';
+        if (res.total > res.item.length) html += '<div class="kosong">+' + (res.total - res.item.length) + ' catatan lama tidak ditampilkan.</div>';
+      }
+      isiHtml_('pj_isi', html + '</div>');
+    }, function (m) { kartuGagal_('Gagal memuat: ' + m); });
+  }
+  return { cariDebounce: cariDebounce, pilih: pilih, buka: buka, tampil: tampil, ganti: ganti };
 })();
 
 /* =============== TAMPILAN: KONSELING INDIVIDU =============== */
@@ -986,7 +1132,7 @@ function wajah_(m, kecil) {
     '<circle class="muka" cx="12" cy="12" r="9.5"/>' + mata + (w.alis ? '<path d="' + w.alis + '"/>' : '') +
     '<path d="' + w.mulut + '"/></svg>';
 }
-var BADGE_BOLEH = ['Berjalan', 'Selesai', 'Dirujuk', 'Baru', 'Diproses', 'Tersedia', 'Dipesan', 'Dibatalkan'];
+var BADGE_BOLEH = ['Berjalan', 'Selesai', 'Dirujuk', 'Baru', 'Diproses', 'Tersedia', 'Dipesan', 'Dibatalkan', 'Terjadwal'];
 
 function panggil_(nama, args, ok, gagal) {
   var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { gagal(pesanError_(e)); });
