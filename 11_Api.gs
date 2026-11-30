@@ -28,7 +28,10 @@ var BK_API_BOLEH = [
   // profil & password (12_Profil.gs)
   'bkProfilSaya', 'bkProfilSimpan', 'bkGantiSandi', 'bkResetSandiSiswa',
   // pemantauan (13_Pemantauan.gs)
-  'bkAgendaGuru', 'bkPerjalananSiswa'
+  'bkAgendaGuru', 'bkPerjalananSiswa',
+  // konten & aktivitas Ruang Siswa (14_KontenSiswa.gs)
+  'bkTantanganSiswa', 'bkTantanganSelesai', 'bkKontenSiswa', 'bkAktivitasCatat',
+  'bkKontenGuru', 'bkKontenSimpan', 'bkKontenJadikanMingguIni'
 ];
 
 function doPost(e) {

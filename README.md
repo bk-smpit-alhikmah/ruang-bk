@@ -32,7 +32,7 @@ Lakukan berurutan.
 
 1. **Masuk ke akun Google sekolah.** Buka spreadsheet Aplikasi BK, lalu *Extensions > Apps Script*.
 2. **Salin semua file `.gs`** dari repo ini ke editor Apps Script (nama file sama). File baru:
-   `11_Api.gs`, `12_Profil.gs`, dan `13_Pemantauan.gs`. Simpan.
+   `11_Api.gs`, `12_Profil.gs`, `13_Pemantauan.gs`, dan `14_KontenSiswa.gs`. Simpan.
 3. **Deploy:** *Deploy > New deployment > Select type: Web app*.
    - *Execute as:* **Me** (akun sekolah)
    - *Who has access:* **Anyone**
@@ -81,6 +81,19 @@ perubahan sudah tampil. Tidak ada proses build dan tidak ada pustaka luar yang p
 - Menu *Kelola Akun (PIN)*: tambah guru BK baru, set Status guru yang sudah tidak bertugas ke selain
   `Aktif` (jangan hapus barisnya supaya riwayat tetap terbaca).
 
+**Konten Ruang Siswa (opsional, kapan saja)**
+- Guru BK membuka menu **Konten Siswa** di aplikasi untuk mengubah Tantangan Mingguan, Renungan
+  Mingguku, Kalau Kamu Sedang..., Pilih Ceritamu, dan Jelajah Karier: tambah, ubah, hapus, naik/turun
+  urutan, aktif/nonaktif, pilih ilustrasi, dan "Jadikan Minggu Ini" untuk mengatur giliran mingguan.
+- Isinya tersimpan di tab `TANTANGAN`, `RENUNGAN`, `PUSTAKA`, `CERITA`, `KARIER_KELOMPOK`,
+  `KARIER_KEGIATAN` (dibuat otomatis berisi isi awal). Boleh juga diubah langsung di tab; jangan
+  menggeser urutan kolom. Kolom *Aktif* = `Tidak` menyembunyikan baris dari siswa.
+- Tantangan dan renungan berganti tiap Senin, bergiliran dari baris aktif urut dari atas.
+- Isi awal (termasuk ayat/hadits) mohon diperiksa guru BK sebelum dipakai.
+- Yang dikerjakan siswa tercatat di tab rahasia `TANTANGAN_SISWA` dan `AKTIVITAS_SISWA`, dan tampil
+  di *Perjalanan Siswa* (kartu "Aktivitas di Ruang Siswa") untuk guru BK binaan. Siswa diberi tahu di
+  halamannya bahwa yang dibuka tercatat.
+
 **Tiap semester**
 - Cadangkan spreadsheet: *File > Make a copy*, simpan di folder Drive akun sekolah.
 
@@ -107,7 +120,8 @@ Tab lama punya rentang baris tetap (diatur di `00_Konfigurasi.gs`):
 
 Kalau mendekati penuh: buat salinan spreadsheet sebagai arsip tahun lalu, lalu kosongkan baris
 lama di spreadsheet utama (isi baris dihapus, struktur tab dan judul kolom jangan diubah).
-Tab baru (`MOOD_HARIAN`, `JADWAL_BK`, `PENGADUAN`, `JURNAL_HARIAN`, `PROFIL`, `LOG_AKTIVITAS`) tidak punya batas tetap.
+Tab baru (`MOOD_HARIAN`, `JADWAL_BK`, `PENGADUAN`, `JURNAL_HARIAN`, `PROFIL`, `LOG_AKTIVITAS`,
+`TANTANGAN_SISWA`, `AKTIVITAS_SISWA`, dan tab konten siswa) tidak punya batas tetap.
 
 ---
 
@@ -153,6 +167,8 @@ Tab baru (`MOOD_HARIAN`, `JADWAL_BK`, `PENGADUAN`, `JURNAL_HARIAN`, `PROFIL`, `L
 | `11_Api.gs` | Pintu masuk tampilan GitHub Pages ke backend |
 | `12_Profil.gs` | Profil, foto, ganti password/PIN, reset password siswa |
 | `13_Pemantauan.gs` | Radar Perhatian, Pengingat, Perjalanan Siswa, log aktivitas |
+| `14_KontenSiswa.gs` | Konten Ruang Siswa (isi awal, giliran mingguan) dan catatan aktivitas siswa |
+| `docs/assets/js/ruang-siswa.js` | Halaman Ruang Siswa, ilustrasi, dan menu guru Konten Siswa |
 | `App.html`, `Form*.html`, `Login.html`, `Sidebar.html` | Tampilan lama di dalam spreadsheet (menu Sheets) |
 | `docs/` | Tampilan baru (GitHub Pages): `index.html`, `assets/css`, `assets/js`, `assets/img` |
 

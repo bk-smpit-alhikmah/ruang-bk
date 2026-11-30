@@ -39,7 +39,13 @@ var BK_TAB = {
             fmt:   ['@', '@', '@', '@', '@', '@', '@', 'd'] },
   // Waktu disimpan sebagai teks supaya jam tidak hilang oleh format tanggal.
   LOG:    { judul: ['Waktu', 'Peran', 'Nama', 'Aksi', 'Detail'],
-            fmt:   ['@', '@', '@', '@', '@'] }
+            fmt:   ['@', '@', '@', '@', '@'] },
+  // Tantangan Mingguan yang dijalankan siswa (14_KontenSiswa.gs). Minggu = tanggal Senin minggu itu.
+  IKUT:   { judul: ['Minggu', 'NIS', 'Nama', 'Kelas', 'Tantangan', 'Cerita Siswa', 'Waktu'],
+            fmt:   ['d', '@', '@', '@', '@', '@', '@'] },
+  // Topik/cerita/karier yang dibuka siswa di Ruang Siswa.
+  AKTIV:  { judul: ['Tanggal', 'Jam', 'NIS', 'Nama', 'Kelas', 'Fitur', 'Keterangan'],
+            fmt:   ['d', '@', '@', '@', '@', '@', '@'] }
 };
 
 /* ======================= PEMBANTU UMUM ======================= */
@@ -209,7 +215,7 @@ function bkMoodSiswa(token) {
   return {
     ok: true,
     hariIni: terakhir && terakhir.kunci === hariIni ? { mood: terakhir.mood, catatan: terakhir.catatan } : null,
-    riwayat: saya.map(function (m) { return { tanggal: m.kunci.slice(8) + '/' + m.kunci.slice(5, 7), mood: m.mood }; })
+    riwayat: saya.map(function (m) { return { kunci: m.kunci, tanggal: m.kunci.slice(8) + '/' + m.kunci.slice(5, 7), mood: m.mood }; })
   };
 }
 

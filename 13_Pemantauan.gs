@@ -239,7 +239,9 @@ function bkPerjalananSiswa(nis, token) {
   }
 
   item.sort(function (a, b) { return a.kunci < b.kunci ? 1 : a.kunci > b.kunci ? -1 : 0; });
-  return { ok: true, akrab: akrab, total: item.length, item: item.slice(0, 200), mood: mood,
+  // Tantangan & bacaan Ruang Siswa: sama seperti mood, hanya untuk guru BK yang menangani.
+  var ruang = akrab ? bkAktivitasSiswa_(nis) : [];
+  return { ok: true, akrab: akrab, total: item.length, item: item.slice(0, 200), mood: mood, ruang: ruang,
            siswa: { nis: nis, nama: siswa.nama, kelas: siswa.kelas, guruBK: siswa.guruBK } };
 }
 
@@ -256,7 +258,8 @@ var BK_LOG_AKSI = {
   bkPerjalananSiswa: 'Lihat perjalanan siswa', bkAduanDaftar: 'Lihat pengaduan', bkAduanUbah: 'Ubah pengaduan',
   bkJadwalAksi: 'Ubah jadwal', bkJurnalHapus: 'Hapus jurnal',
   bkJurnalPdf: 'Unduh jurnal PDF', bkLaporanPdf: 'Unduh laporan PDF',
-  bkResetSandiSiswa: 'Reset password siswa', bkGantiSandi: 'Ganti password/PIN'
+  bkResetSandiSiswa: 'Reset password siswa', bkGantiSandi: 'Ganti password/PIN',
+  bkKontenSimpan: 'Ubah konten siswa', bkKontenJadikanMingguIni: 'Atur giliran konten siswa'
 };
 // Argumen pertama fungsi ini adalah NIS.
 var BK_LOG_ARG_NIS = { bkPerjalananSiswa: 1, bkResetSandiSiswa: 1 };
