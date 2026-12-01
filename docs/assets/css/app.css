@@ -236,6 +236,9 @@ input[type=range]{width:100%; min-height:32px; accent-color:var(--aksen); cursor
 .pasang-teks .judul-kartu{margin:0 0 4px;}
 .pasang-teks p{margin:0;}
 .pasang-petunjuk{margin-top:8px !important;}
+.pasang-kecil{margin-top:20px; gap:0;}
+.pasang-kecil .link-aksi{display:inline-flex; align-items:center; gap:6px; margin-left:-8px;}
+.pasang-kecil .pasang-petunjuk{flex-basis:100%;}
 .sorotan{background:var(--malam); color:var(--malam-teks); border-radius:var(--r-besar); padding:28px 32px 30px; margin-bottom:12px;
   display:flex; flex-wrap:wrap; align-items:flex-end; gap:20px 40px;}
 .sorotan-utama{margin:0; display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; margin-right:auto;}
