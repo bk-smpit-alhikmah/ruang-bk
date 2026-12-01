@@ -229,6 +229,13 @@ input[type=range]{width:100%; min-height:32px; accent-color:var(--aksen); cursor
 .sapa{margin-bottom:28px;}
 .sapa-tgl{margin:0 0 8px; font-size:15px; font-weight:600; color:var(--teks-lemah);}
 .sapa .judul-halaman{margin:0 !important;}
+/* Kartu "Pasang di HP" di Ringkasan/Beranda; hilang sendiri bila sudah dibuka sebagai aplikasi. */
+.pasang-app{display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap;}
+.pasang-app img{border-radius:12px; flex:none;}
+.pasang-teks{flex:1 1 200px;}
+.pasang-teks .judul-kartu{margin:0 0 4px;}
+.pasang-teks p{margin:0;}
+.pasang-petunjuk{margin-top:8px !important;}
 .sorotan{background:var(--malam); color:var(--malam-teks); border-radius:var(--r-besar); padding:28px 32px 30px; margin-bottom:12px;
   display:flex; flex-wrap:wrap; align-items:flex-end; gap:20px 40px;}
 .sorotan-utama{margin:0; display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; margin-right:auto;}
