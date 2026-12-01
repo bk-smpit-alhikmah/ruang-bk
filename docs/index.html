@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/img/logo-sekolah.png">
-<link rel="apple-touch-icon" href="assets/img/logo-sekolah.png">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -144,6 +144,15 @@
           <p class="sapa-tgl" id="rg_tanggal"></p>
           <h2 class="judul-halaman" id="rg_sapa">Ringkasan</h2>
         </header>
+        <div class="card pasang-app" hidden>
+          <img src="assets/img/icon-192.png" alt="" width="48" height="48">
+          <div class="pasang-teks">
+            <h2 class="judul-kartu">Pasang Ruang BK di HP</h2>
+            <p class="kecil">Buka langsung dari layar utama, seperti aplikasi biasa.</p>
+            <p class="kecil pasang-petunjuk" hidden></p>
+          </div>
+          <button class="btn kecil" type="button" onclick="PasangApp.pasang(this)"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Pasang</button>
+        </div>
         <div class="sorotan" id="rg_kpiRow" style="display:none;">
           <p class="sorotan-utama"><span class="n" id="rg_kBerjalan">0</span><span class="t">kasus Anda masih berjalan</span></p>
           <p class="sorotan-lain"><span><b id="rg_kSelesai">0</b>selesai</span><span><b id="rg_kDirujuk">0</b>dirujuk</span></p>
@@ -384,6 +393,15 @@
           <p class="sapa-tgl" id="ss_tanggal"></p>
           <h2 class="judul-halaman" id="ss_sapa">Beranda</h2>
         </header>
+        <div class="card pasang-app" hidden>
+          <img src="assets/img/icon-192.png" alt="" width="48" height="48">
+          <div class="pasang-teks">
+            <h2 class="judul-kartu">Pasang Ruang BK di HP</h2>
+            <p class="kecil">Buka langsung dari layar utama, seperti aplikasi biasa.</p>
+            <p class="kecil pasang-petunjuk" hidden></p>
+          </div>
+          <button class="btn kecil" type="button" onclick="PasangApp.pasang(this)"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Pasang</button>
+        </div>
         <div class="card">
           <h2 class="judul-kartu">Mood Hari Ini</h2>
           <p class="kecil" id="sm_status">Bagaimana perasaanmu hari ini?</p>
