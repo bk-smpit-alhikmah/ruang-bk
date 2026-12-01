@@ -324,10 +324,12 @@ var ViewLogin = (function () {
     google.script.run
       .withSuccessHandler(function (daftar) {
         var sel = document.getElementById('lg_nama');
+        var nilai = sel.value; // dipanggil dua kali bila daftar di cache berbeda dari spreadsheet
         sel.innerHTML = '<option value="">-- Pilih Nama --</option>';
         (daftar || []).forEach(function (n) {
           var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
         });
+        if (nilai) sel.value = nilai;
       })
       .withFailureHandler(function (e) {
         tampilkanPesan('lg_pesan', 'Gagal memuat daftar guru BK: ' + pesanError_(e), 'error');
@@ -1861,3 +1863,39 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 document.addEventListener('DOMContentLoaded', APP.cekSesi);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+
+/* =============== PASANG DI HP (PWA) =============== */
+/* Chrome/Edge Android memberi jendela pasang bawaan (beforeinstallprompt).
+   Safari iPhone tidak punya API itu, jadi tombol menampilkan petunjuk manual. */
+var PasangApp = (function () {
+  var tawaran = null;
+  var terpasang = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  function tampil() {
+    document.querySelectorAll('.pasang-app').forEach(function (el) { el.hidden = terpasang; });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); tawaran = e; });
+  window.addEventListener('appinstalled', function () {
+    terpasang = true; tawaran = null; tampil();
+    toast_('Ruang BK terpasang. Buka dari layar utama HP.', 'sukses');
+  });
+
+  function pasang(btn) {
+    if (tawaran) {
+      tawaran.prompt();
+      tawaran.userChoice.finally(function () { tawaran = null; });
+      return;
+    }
+    var ua = navigator.userAgent;
+    var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var petunjuk = btn.closest('.pasang-app').querySelector('.pasang-petunjuk');
+    petunjuk.textContent = ios
+      ? 'Di iPhone/iPad: buka halaman ini di Safari, ketuk tombol Bagikan (kotak dengan panah ke atas), lalu pilih "Tambahkan ke Layar Utama".'
+      : 'Buka menu browser (titik tiga di pojok kanan atas), lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama". ' +
+        'Bila halaman ini dibuka dari WhatsApp/Instagram, buka dulu di Chrome.';
+    petunjuk.hidden = false;
+  }
+
+  document.addEventListener('DOMContentLoaded', tampil);
+  return { pasang: pasang };
+})();

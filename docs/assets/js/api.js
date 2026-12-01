@@ -50,7 +50,9 @@
     var janji = panggil(fn, args).then(function (h) { if (kunci) tulisCache(kunci, h); return h; });
     if (lama !== null) {
       if (ok) ok(lama);
-      janji.catch(function () { /* cache tetap dipakai */ });
+      // Isi spreadsheet berubah (guru/kelas/topik baru): tampilkan ulang tanpa perlu buka ulang halaman.
+      janji.then(function (h) { if (ok && JSON.stringify(h) !== JSON.stringify(lama)) ok(h); },
+        function () { /* cache tetap dipakai */ });
       return;
     }
     janji.then(function (h) {
