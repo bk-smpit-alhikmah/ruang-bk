@@ -1889,11 +1889,14 @@ var PasangApp = (function () {
     var ua = navigator.userAgent;
     var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var petunjuk = btn.closest('.pasang-app').querySelector('.pasang-petunjuk');
+    // Tanpa tawaran dari Chrome, biasanya karena sudah terpasang (guru & siswa memakai aplikasi yang sama).
     petunjuk.textContent = ios
       ? 'Di iPhone/iPad: buka halaman ini di Safari, ketuk tombol Bagikan (kotak dengan panah ke atas), lalu pilih "Tambahkan ke Layar Utama".'
-      : 'Buka menu browser (titik tiga di pojok kanan atas), lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama". ' +
+      : 'Ruang BK sepertinya sudah terpasang di perangkat ini. Guru dan siswa memakai aplikasi yang sama: buka Ruang BK dari layar utama, ' +
+        'lalu masuk sesuai peran. Bila belum ada, buka menu browser (titik tiga), pilih "Instal aplikasi" atau "Tambahkan ke layar utama". ' +
         'Bila halaman ini dibuka dari WhatsApp/Instagram, buka dulu di Chrome.';
     petunjuk.hidden = false;
+    petunjuk.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   document.addEventListener('DOMContentLoaded', tampil);
